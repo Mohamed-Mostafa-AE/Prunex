@@ -126,7 +126,7 @@ jobs:
       - name: Exercise Windows desktop startup and shutdown
         if: matrix.isa == 'AVX2'
         shell: pwsh
-        run: ./tests/windows_gui_smoke.ps1
+        run: ./tests/windows_gui_smoke.ps1 -ExecutablePath 'build-AVX2/Release/Prunex.exe'
 
       - name: Verify AVX-512 x64 executable without executing it
         if: matrix.isa == 'AVX512'
