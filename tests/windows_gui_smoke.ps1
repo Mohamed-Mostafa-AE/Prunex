@@ -1,9 +1,14 @@
+param(
+  [string] $ExecutablePath = "build/Release/Prunex.exe"
+)
+
 $ErrorActionPreference = "Stop"
 
-$exe = Join-Path $PWD "build/Release/Prunex.exe"
-if (-not (Test-Path -LiteralPath $exe -PathType Leaf)) {
-  throw "Prunex.exe was not built."
+$resolvedExe = Resolve-Path -LiteralPath $ExecutablePath -ErrorAction SilentlyContinue
+if (-not $resolvedExe -or -not (Test-Path -LiteralPath $resolvedExe.Path -PathType Leaf)) {
+  throw "Prunex.exe was not built at '$ExecutablePath'."
 }
+$exe = $resolvedExe.Path
 
 if (-not ("PrunexSmokeInput" -as [type])) {
   Add-Type -TypeDefinition @"
