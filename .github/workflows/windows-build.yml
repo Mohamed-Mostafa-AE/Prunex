@@ -1,4 +1,4 @@
-name: Windows x64 validation (Prunex 0.8.0)
+name: Windows x64 validation and CCRL ISA builds (Prunex 0.8.0)
 
 on:
   push:
@@ -23,124 +23,206 @@ permissions:
   contents: read
 
 concurrency:
-  group: prunex-windows-x64-${{ github.ref }}
+  group: prunex-windows-ccrl-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
+    name: Windows x64 ${{ matrix.isa }} build
     runs-on: windows-2022
-    timeout-minutes: 30
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - isa: AVX2
+            arch_flag: /arch:AVX2
+            run_tests: true
+          - isa: AVX512
+            arch_flag: /arch:AVX512
+            run_tests: false
+
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
 
-      - name: Configure Visual Studio 2022 x64
+      - name: Configure the x64 MSVC build for the requested ISA
         shell: pwsh
         run: |
+          $isa = "${{ matrix.isa }}"
+          $archFlag = "${{ matrix.arch_flag }}"
+          $buildDir = "build-$isa"
+
           cmake --version
-          cmake -S . -B build -G 'Visual Studio 17 2022' -A x64
-          if ($LASTEXITCODE -ne 0) { throw "CMake configuration failed with exit code $LASTEXITCODE." }
+          cmake -S . -B $buildDir -G 'Visual Studio 17 2022' -A x64 "-DCMAKE_CXX_FLAGS=$archFlag"
+          if ($LASTEXITCODE -ne 0) { throw "CMake configuration failed for $isa." }
 
-      - name: Build native GUI, console engine, and tests
-        shell: pwsh
-        run: |
-          cmake --build build --config Release --parallel 2
-          if ($LASTEXITCODE -ne 0) { throw "MSVC Release build failed with exit code $LASTEXITCODE." }
-
-      - name: Run full regression suite
-        shell: pwsh
-        run: |
-          ctest --test-dir build -C Release --output-on-failure
-          if ($LASTEXITCODE -ne 0) { throw "CTest failed with exit code $LASTEXITCODE." }
-
-      - name: Verify x64 executables and UCI startup
-        shell: pwsh
-        run: |
-          function Get-PeMachine([string] $Path) {
-            $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $Path))
-            if ($bytes.Length -lt 64) { throw "Executable is too small: $Path" }
-            $peOffset = [System.BitConverter]::ToInt32($bytes, 0x3c)
-            if ($peOffset -lt 0 -or ($peOffset + 6) -gt $bytes.Length) {
-              throw "Invalid PE header offset in $Path"
-            }
-            $signature = [System.Text.Encoding]::ASCII.GetString($bytes, $peOffset, 4)
-            if ($signature -ne "PE`0`0") { throw "Invalid PE signature in $Path" }
-            return ('0x{0:X4}' -f [System.BitConverter]::ToUInt16($bytes, $peOffset + 4))
+          if ($isa -eq 'AVX512') {
+            # Build only the UCI engine. Do not execute an AVX-512 binary on
+            # an arbitrary hosted runner whose CPU/OS AVX-512 state is unknown.
+            cmake -S . -B $buildDir -G 'Visual Studio 17 2022' -A x64 "-DCMAKE_CXX_FLAGS=$archFlag" -DBUILD_TESTING=OFF
+            if ($LASTEXITCODE -ne 0) { throw "AVX-512 CMake configuration failed." }
           }
 
-          $gui = 'build/Release/Prunex.exe'
-          $engine = 'build/Release/prunex-cli.exe'
-          foreach ($path in @($gui, $engine)) {
-            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
-              throw "Expected output executable is missing: $path"
-            }
-            $machine = Get-PeMachine $path
-            if ($machine -ne '0x8664') {
-              throw "$path is not AMD64/x64 (PE machine $machine)."
-            }
-            Write-Host "$path verified as AMD64/x64."
+      - name: Build AVX2 engine, GUI, and regression tests
+        if: matrix.isa == 'AVX2'
+        shell: pwsh
+        run: |
+          cmake --build build-AVX2 --config Release --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw "AVX2 Release build failed." }
+
+      - name: Build AVX-512 UCI engine
+        if: matrix.isa == 'AVX512'
+        shell: pwsh
+        run: |
+          cmake --build build-AVX512 --config Release --target prunex --parallel 2
+          if ($LASTEXITCODE -ne 0) { throw "AVX-512 Release build failed." }
+
+      - name: Run full regression suite on AVX2 build
+        if: matrix.isa == 'AVX2'
+        shell: pwsh
+        run: |
+          ctest --test-dir build-AVX2 -C Release --output-on-failure
+          if ($LASTEXITCODE -ne 0) { throw "AVX2 CTest suite failed." }
+
+      - name: Verify AVX2 x64 executable, UCI, perft, and benchmark
+        if: matrix.isa == 'AVX2'
+        shell: pwsh
+        run: |
+          $engine = 'build-AVX2/Release/prunex-cli.exe'
+          if (-not (Test-Path -LiteralPath $engine -PathType Leaf)) {
+            throw "AVX2 UCI executable is missing: $engine"
+          }
+
+          $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $engine))
+          $peOffset = [System.BitConverter]::ToInt32($bytes, 0x3c)
+          $signature = [System.Text.Encoding]::ASCII.GetString($bytes, $peOffset, 4)
+          $machine = [System.BitConverter]::ToUInt16($bytes, $peOffset + 4)
+          if ($signature -ne "PE`0`0" -or $machine -ne 0x8664) {
+            throw "AVX2 output is not a valid AMD64 PE executable."
           }
 
           $uciOutput = "uci`nisready`nquit`n" | & $engine 2>&1 | Out-String
-          if ($LASTEXITCODE -ne 0) { throw "UCI engine exited with code $LASTEXITCODE. Output: $uciOutput" }
-          foreach ($expected in @('uciok', 'readyok')) {
-            if ($uciOutput -notmatch [regex]::Escape($expected)) {
-              throw "UCI smoke test did not return '$expected'. Output: $uciOutput"
-            }
+          if ($LASTEXITCODE -ne 0 -or $uciOutput -notmatch 'uciok' -or $uciOutput -notmatch 'readyok') {
+            throw "AVX2 UCI startup failed: $uciOutput"
           }
-          Write-Host $uciOutput
+
+          $perftOutput = & $engine --perft 4 2>&1 | Out-String
+          if ($LASTEXITCODE -ne 0 -or $perftOutput -notmatch 'Perft depth 4: 197281') {
+            throw "AVX2 perft validation failed: $perftOutput"
+          }
+
+          $benchmarkOutput = & $engine --bench 5 2>&1 | Out-String
+          if ($LASTEXITCODE -ne 0 -or $benchmarkOutput -notmatch 'bench-total nodes') {
+            throw "AVX2 benchmark smoke test failed: $benchmarkOutput"
+          }
+
+          Set-Content -LiteralPath 'build-AVX2/avx2-uci-smoke.txt' -Value $uciOutput
+          Set-Content -LiteralPath 'build-AVX2/avx2-perft.txt' -Value $perftOutput
+          Set-Content -LiteralPath 'build-AVX2/avx2-benchmark.txt' -Value $benchmarkOutput
 
       - name: Exercise Windows desktop startup and shutdown
+        if: matrix.isa == 'AVX2'
         shell: pwsh
-        run: ./tests/windows_gui_smoke.ps1
+        run: ./tests/windows_gui_smoke.ps1 -ExecutablePath 'build-AVX2/Release/Prunex.exe'
 
-      - name: Create Windows build manifest
+      - name: Verify AVX-512 x64 executable without executing it
+        if: matrix.isa == 'AVX512'
+        shell: pwsh
+        run: |
+          $engine = 'build-AVX512/Release/prunex-cli.exe'
+          if (-not (Test-Path -LiteralPath $engine -PathType Leaf)) {
+            throw "AVX-512 UCI executable is missing: $engine"
+          }
+
+          $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $engine))
+          $peOffset = [System.BitConverter]::ToInt32($bytes, 0x3c)
+          $signature = [System.Text.Encoding]::ASCII.GetString($bytes, $peOffset, 4)
+          $machine = [System.BitConverter]::ToUInt16($bytes, $peOffset + 4)
+          if ($signature -ne "PE`0`0" -or $machine -ne 0x8664) {
+            throw "AVX-512 output is not a valid AMD64 PE executable."
+          }
+
+          # Confirm the configured MSVC architecture flag is present in
+          # CMake's recorded compiler flags.
+          $cache = Get-Content -LiteralPath 'build-AVX512/CMakeCache.txt' -Raw
+          if ($cache -notmatch 'CMAKE_CXX_FLAGS:STRING=/arch:AVX512') {
+            throw "AVX-512 compiler flag is absent from CMakeCache.txt."
+          }
+
+      - name: Package CCRL executable and build provenance
         if: always()
         shell: pwsh
         run: |
-          function Get-PeMachine([string] $Path) {
-            $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $Path))
-            if ($bytes.Length -lt 64) { throw "Executable is too small: $Path" }
-            $peOffset = [System.BitConverter]::ToInt32($bytes, 0x3c)
-            $signature = [System.Text.Encoding]::ASCII.GetString($bytes, $peOffset, 4)
-            if ($signature -ne "PE`0`0") { throw "Invalid PE signature in $Path" }
-            return ('0x{0:X4}' -f [System.BitConverter]::ToUInt16($bytes, $peOffset + 4))
+          $isa = "${{ matrix.isa }}"
+          $buildDir = "build-$isa"
+          $engine = Join-Path $buildDir 'Release/prunex-cli.exe'
+          if (-not (Test-Path -LiteralPath $engine -PathType Leaf)) {
+            Write-Host "No executable available to package for $isa."
+            exit 0
           }
 
+          $packageDir = "dist/Prunex-0.8.0-Windows-x64-$isa"
+          New-Item -ItemType Directory -Force -Path $packageDir | Out-Null
+          Copy-Item -LiteralPath $engine -Destination (Join-Path $packageDir 'prunex.exe')
+
+          $engineHash = (Get-FileHash -LiteralPath $engine -Algorithm SHA256).Hash.ToLowerInvariant()
           $manifest = [ordered]@{
-            project = 'Prunex 0.8.0'
-            commit = $env:GITHUB_SHA
+            project = 'Prunex'
+            version = '0.8.0'
+            sourceCommit = $env:GITHUB_SHA
+            operatingSystem = 'Windows x64'
             runner = 'windows-2022'
             generator = 'Visual Studio 17 2022'
             configuration = 'Release'
-            architecture = 'x64'
-            testCommand = 'ctest --test-dir build -C Release --output-on-failure'
-            executables = @()
+            targetIsa = $isa
+            compilerFlag = "${{ matrix.arch_flag }}"
+            executable = 'prunex.exe'
+            executableBytes = (Get-Item -LiteralPath $engine).Length
+            executableSha256 = $engineHash
+            regressionSuite = if ($isa -eq 'AVX2') { 'Passed in the AVX2 build job; see workflow log.' } else { 'Not run on the AVX-512 build; runner ISA support is not assumed.' }
+            uciRuntimeSmoke = if ($isa -eq 'AVX2') { 'Passed.' } else { 'Not run; only execute on a host with AVX-512F and OS-enabled ZMM state.' }
+            playingStrength = 'No independent Elo rating is claimed. The fixed-position benchmark is throughput evidence only.'
           }
-          foreach ($path in @('build/Release/Prunex.exe', 'build/Release/prunex-cli.exe')) {
-            if (Test-Path -LiteralPath $path) {
-              $manifest.executables += [ordered]@{
-                path = $path
-                sha256 = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash
-                bytes = (Get-Item -LiteralPath $path).Length
-                peMachine = Get-PeMachine $path
-              }
-            }
-          }
-          New-Item -ItemType Directory -Force -Path build | Out-Null
-          $manifest | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath build/windows-build-manifest.json
+          $manifest | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath (Join-Path $packageDir 'build-manifest.json') -Encoding utf8
 
-      - name: Upload Windows build and test evidence
+          $cpuNote = if ($isa -eq 'AVX2') {
+            'Requires an x86-64 CPU with AVX2 support.'
+          } else {
+            'Requires an x86-64 CPU with AVX-512F support and operating-system enabled XMM, YMM, opmask, ZMM_hi256, and hi16_ZMM state. Do not run on unsupported CPUs.'
+          }
+          @"
+          Prunex 0.8.0 — Windows x64 $isa build
+
+          Executable: prunex.exe
+          Compiler target: $($manifest.compilerFlag)
+          CPU requirement: $cpuNote
+
+          UCI usage:
+            prunex.exe
+
+          Send UCI commands such as:
+            uci
+            isready
+            position startpos
+            go depth 8
+            quit
+
+          This package contains the console UCI engine only. See build-manifest.json
+          for source commit, executable SHA-256, and validation status.
+          No Elo rating is claimed.
+          "@ | Set-Content -LiteralPath (Join-Path $packageDir 'README-CCRL.txt') -Encoding utf8
+
+          Compress-Archive -Path (Join-Path $packageDir '*') -DestinationPath "$packageDir.zip" -Force
+
+      - name: Upload CCRL build package
         if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: Prunex-Windows-x64
+          name: Prunex-0.8.0-Windows-x64-${{ matrix.isa }}
           path: |
-            build/Release/Prunex.exe
-            build/Release/prunex-cli.exe
-            build/windows-build-manifest.json
-            build/Testing/Temporary/LastTest.log
+            dist/Prunex-0.8.0-Windows-x64-${{ matrix.isa }}.zip
           if-no-files-found: warn
-          retention-days: 30
+          retention-days: 90
