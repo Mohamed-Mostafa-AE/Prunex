@@ -6,7 +6,8 @@ import {
   classifyMove,
   isApexMove,
   reviewAccuracy,
-  evaluationCalibrationStatus
+  evaluationCalibrationStatus,
+  selectStudyMoments
 } from "../src/review-metrics.js";
 
 const wdlPosition = { scoreType: "cp", score: 80, wdl: { win: 600, draw: 200, loss: 200 } };
@@ -61,4 +62,17 @@ assert.equal(reviewAccuracy("w", [
   { color:"w", lossCp:0, beforeScore:20 }
 ]), 90);
 
-console.log("Review metrics: 20 deterministic assertions passed.");
+const moment = (ply, color, grade, expectedPointLoss, searchComplete = true) =>
+  ({ ply, color, grade, expectedPointLoss, searchComplete });
+const moments = [moment(1, "b", "BLUNDER", .9), moment(2, "w", "MISTAKE", .15),
+  moment(3, "w", "BLUNDER", .4), moment(4, "w", "BRILLIANT", .01),
+  moment(5, "w", "BLUNDER", .8, false), moment(6, "w", "GOOD", .03),
+  moment(7, "b", "BRILLIANT", .001)];
+assert.deepEqual(selectStudyMoments(moments, "w").map(x => x.ply), [3, 2, 1, 4]);
+assert.deepEqual(selectStudyMoments(moments, "b", 2).map(x => x.ply), [1, 7]);
+assert.deepEqual(selectStudyMoments(moments, "w", 0), []);
+assert.deepEqual(selectStudyMoments([moment(1, "w", "BLUNDER", null), moment(2, "w", "GOOD", 0)]), []);
+assert.deepEqual(selectStudyMoments([moment(1, "w", "BRILLIANT", .01), moment(2, "b", "BRILLIANT", .02)]).map(x => x.ply), [1, 2]);
+assert.deepEqual(selectStudyMoments([moment(2, "w", "MISTAKE", .2), moment(1, "w", "MISTAKE", .2)]).map(x => x.ply), [1, 2]);
+assert.deepEqual(selectStudyMoments(moments, "w", 1).map(x => x.ply), [4]);
+console.log("Review metrics and critical-position study selection passed.");

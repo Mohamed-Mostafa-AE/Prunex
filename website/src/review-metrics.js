@@ -106,7 +106,7 @@ export function classifyMove(move, nextMove, beforeScore, afterScore, lossCp, pl
   if (isPieceSacrifice(move, nextMove) && loss <= 0.02 &&
       Number.isFinite(beforeExpectedPoints) && beforeExpectedPoints <= 0.78 &&
       Number.isFinite(afterMoverExpectedPoints) && afterMoverExpectedPoints >= 0.20) {
-    return { grade: "BRILLIANT", lossCp, expectedPointLoss: loss, description: "A sound piece sacrifice confirmed by engine analysis" };
+    return { grade: "BRILLIANT", lossCp, expectedPointLoss: loss, description: "Candidate piece sacrifice with low estimated loss at the selected search budget" };
   }
   if (loss <= 0.005) return { grade: "BEST", lossCp, expectedPointLoss: loss, description: "Near-zero expected-points loss" };
   if (loss <= 0.02) return { grade: "EXCELLENT", lossCp, expectedPointLoss: loss, description: "Almost preserves the engine's expected result" };
@@ -135,3 +135,26 @@ export function expectedPointsRetained(color, analysis = []) {
 // Keep the legacy name because archived game records store these values under
 // whiteAccuracy/blackAccuracy. The displayed metric is explicitly renamed in UI.
 export const reviewAccuracy = expectedPointsRetained;
+
+// Prioritize the learner's largest rated mistakes; reserve one place for
+// a low-loss sacrifice so positive tactical ideas are not buried by errors.
+export function selectStudyMoments(analysis = [], humanColor = "w", limit = 4) {
+  const count = Number.isInteger(limit) ? Math.max(0, Math.min(12, limit)) : 4;
+  if (!count) return [];
+  const eligible = analysis.filter(item => item && item.searchComplete === true &&
+    Number.isInteger(item.ply) && item.ply > 0 && Number.isFinite(item.expectedPointLoss));
+  const mistakeGrades = new Set(["BLUNDER", "MISS", "MISSED_WIN", "MISTAKE", "INACCURACY"]);
+  const mistakes = eligible.filter(item => mistakeGrades.has(item.grade)).sort((a, b) =>
+    Number(b.color === humanColor) - Number(a.color === humanColor) ||
+    b.expectedPointLoss - a.expectedPointLoss || a.ply - b.ply);
+  const ideas = eligible.filter(item => ["BRILLIANT", "APEX"].includes(item.grade)).sort((a, b) =>
+    Number(b.color === humanColor) - Number(a.color === humanColor) ||
+    a.expectedPointLoss - b.expectedPointLoss || a.ply - b.ply);
+  const selected = mistakes.slice(0, ideas.length ? Math.max(0, count - 1) : count);
+  if (ideas.length) selected.push(ideas[0]);
+  for (const item of [...mistakes, ...ideas]) {
+    if (selected.length >= count) break;
+    if (!selected.some(previous => previous.ply === item.ply)) selected.push(item);
+  }
+  return selected;
+}

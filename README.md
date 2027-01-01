@@ -22,6 +22,9 @@ Prunex is a free chess practice and learning platform built around playing games
 1. **Practice:** play a game against the engine in [Prunex Play](https://prunex-play.vercel.app/).
 2. **Review:** revisit moves, examine the evaluation and leading variations, and identify key turning points.
 3. **Reflect:** compare your choices with the engine's suggestions and try applying those insights in the next game.
+4. **Study critical positions:** revisit the board before a rated mistake or a candidate sacrifice. Newly analyzed games show the engine's preferred legal move in standard algebraic notation and the completed search depth. The study queue prioritizes the learner's largest rated errors and reserves a slot for a low-loss sacrifice when available. Reanalyze older saved games to populate move suggestions.
+
+Move-quality labels are budget-dependent heuristics, not proof of tactical soundness or an equivalence to another engine's grading system.
 
 The educational focus is self-directed practice and game review, not a formal lesson curriculum or a claim of measured learning gains. The browser play and review features are intended to be free to use.
 
