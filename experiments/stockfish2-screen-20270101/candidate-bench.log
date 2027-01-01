@@ -1,0 +1,32 @@
+Prunex benchmark depth 5 positions 5
+info depth 1 score cp 44 nodes 22 nps 0 tthits 0 hashfull 0 pv b1c3
+info depth 2 score cp 0 nodes 107 nps 0 tthits 1 hashfull 0 pv b1c3
+info depth 3 score cp 44 nodes 675 nps 84375 tthits 44 hashfull 0 pv b1c3
+info depth 4 score cp 0 nodes 3026 nps 144095 tthits 592 hashfull 0 pv b1c3
+info depth 5 score cp 19 nodes 3843 nps 147807 tthits 684 hashfull 0 pv b1c3
+bench starting-position bestmove b1c3 nodes 3843
+info depth 1 score cp 65 nodes 689 nps 98428 tthits 0 hashfull 0 pv e2a6
+info depth 2 score cp 65 nodes 2647 nps 82718 tthits 1 hashfull 0 pv e2a6
+info depth 3 score cp 16 nodes 11417 nps 75609 tthits 147 hashfull 0 pv e2a6
+info depth 4 score cp 16 nodes 36446 nps 82457 tthits 646 hashfull 1 pv e2a6
+info depth 5 score cp -35 nodes 108541 nps 83300 tthits 5604 hashfull 4 pv e2a6
+bench kiwipete bestmove e2a6 nodes 108541
+info depth 1 score cp 127 nodes 19 nps 0 tthits 0 hashfull 0 pv b4f4
+info depth 2 score cp 131 nodes 159 nps 0 tthits 3 hashfull 0 pv b4f4
+info depth 3 score cp 121 nodes 644 nps 161000 tthits 24 hashfull 0 pv b4f4
+info depth 4 score cp 90 nodes 1812 nps 164727 tthits 130 hashfull 0 pv b4f4
+info depth 5 score cp 25 nodes 9098 nps 178392 tthits 1380 hashfull 0 pv b4c4
+bench rook-endgame bestmove b4c4 nodes 9098
+info depth 1 score cp -79 nodes 90 nps 0 tthits 0 hashfull 0 pv a2a3
+info depth 2 score cp -93 nodes 1497 nps 106928 tthits 7 hashfull 0 pv f3g5
+info depth 3 score cp -82 nodes 6098 nps 112925 tthits 143 hashfull 0 pv a2a3
+info depth 4 score cp -97 nodes 26110 nps 108791 tthits 660 hashfull 1 pv a2a4
+info depth 5 score cp -93 nodes 48935 nps 104117 tthits 1396 hashfull 3 pv a2a4
+bench closed-center bestmove a2a4 nodes 48935
+info depth 1 score cp 4 nodes 91 nps 0 tthits 0 hashfull 0 pv a2a4
+info depth 2 score cp -14 nodes 607 nps 121400 tthits 2 hashfull 1 pv f3e5
+info depth 3 score cp 4 nodes 3506 nps 103117 tthits 71 hashfull 1 pv d1c2
+info depth 4 score cp -13 nodes 19634 nps 107289 tthits 383 hashfull 2 pv f3e5
+info depth 5 score cp -5 nodes 37635 nps 111346 tthits 859 hashfull 3 pv f3e5
+bench open-position bestmove f3e5 nodes 37635
+bench-total nodes 208052 time_ms 2621 nps 79378

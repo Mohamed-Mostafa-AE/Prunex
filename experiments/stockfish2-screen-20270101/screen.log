@@ -1,0 +1,44 @@
+candidate 1 white 0-1 CHECKMATE
+baseline 1 white 0-1 CHECKMATE
+candidate 1 black 1-0 CHECKMATE
+baseline 1 black 1-0 CHECKMATE
+baseline 2 white 0-1 CHECKMATE
+candidate 2 white 0-1 CHECKMATE
+candidate 2 black 1-0 CHECKMATE
+candidate 3 white 0-1 CHECKMATE
+candidate 3 black 1-0 CHECKMATE
+candidate 4 white 0-1 CHECKMATE
+candidate 4 black 1-0 CHECKMATE
+{'variant': 'candidate', 'nodes': 15000, 'opening_indices': (0, 1, 2, 5), 'wins': 0, 'draws': 0, 'losses': 8, 'points': 0.0, 'games': 8, 'score': 0.0, 'prunex_sha256': '20e491f9fe79da60a9200f79f077221a06ae07d6e59614c866b59aae58bd7ca0', 'stockfish_sha256': '00498a49d19c199bfc5a084d776f651271c77283b0a48da9d75a6b23645f8169', 'stockfish_hash_mb': 64, 'prunex_tt_bits': 20, 'threads': 1, 'elapsed_s': 58.61, 'scope': 'Exploratory small paired screen, not the formal 64-game ladder or an Elo estimate.'}
+multiprocessing.pool.RemoteTraceback: 
+"""
+Traceback (most recent call last):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/multiprocessing/pool.py", line 125, in worker
+    result = (True, func(*args, **kwds))
+                    ^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/multiprocessing/pool.py", line 48, in mapstar
+    return list(map(*args))
+           ^^^^^^^^^^^^^^^^
+  File "/tmp/prunex-strength-screen/screen.py", line 19, in run
+    game,record=play_one(pr,opp,opening_board(san),color,NODES,2*i+j+1,1,name)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prunex-strength-screen/prunex/tools/stockfish-2.0-match/run_match.py", line 110, in play_one
+    node_allowance=validate_node_budget(
+                   ^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/prunex-strength-screen/prunex/tools/stockfish-2.0-match/run_match.py", line 68, in validate_node_budget
+    raise RuntimeError(
+RuntimeError: Stockfish 2.0 exceeded its node budget in game 4, ply 49: 15944 nodes; requested 15000, configured maximum overshoot allowance 800, maximum 15800
+"""
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/tmp/prunex-strength-screen/screen.py", line 31, in <module>
+    with multiprocessing.Pool(2) as pool: pool.map(run,["baseline","candidate"])
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/multiprocessing/pool.py", line 367, in map
+    return self._map_async(func, iterable, mapstar, chunksize).get()
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/multiprocessing/pool.py", line 774, in get
+    raise self._value
+RuntimeError: Stockfish 2.0 exceeded its node budget in game 4, ply 49: 15944 nodes; requested 15000, configured maximum overshoot allowance 800, maximum 15800

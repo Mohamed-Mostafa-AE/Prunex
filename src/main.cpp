@@ -759,7 +759,15 @@ int quiescence(Position& p,int alpha,int beta,int qply,int searchPly) {
     }
     orderMoves(p,moves,Move{},searchPly);
     for(const Move& m:moves) {
+        // Only consider pruning clearly unfavorable exchanges away from the
+        // first quiescence ply. Evasions, promotions, and forcing checks remain.
+        const bool losingExchange=!checked&&qply>0&&!m.promotion&&
+            staticExchangeEvaluation(p,m)<-100;
         Undo undo=makeMove(p,m);
+        if(losingExchange&&!inCheck(p,p.side)) {
+            undoMove(p,m,undo);
+            continue;
+        }
         int score=-quiescence(p,-beta,-alpha,qply+1,searchPly+1);
         undoMove(p,m,undo);
         if(searchAborted) return 0;
@@ -857,7 +865,7 @@ int negamax(Position& p,int depth,int alpha,int beta,int ply,bool pvNode,bool al
                 if(depth>=5&&moveNumber>=6) ++reduction;
                 if(depth>=8&&moveNumber>=12) ++reduction;
                 if(pvNode) --reduction;
-                const int history=historyScores[p.side][m.from][m.to];
+                const int history=historyScores[1-p.side][m.from][m.to];
                 if(history>5000) --reduction;
                 else if(history<-5000) ++reduction;
                 reduction=std::clamp(reduction,0,std::max(0,childDepth-1));
@@ -940,11 +948,12 @@ Move findBestMove(Position p,int depth,std::int64_t timeLimitMs=-1,std::uint64_t
         int alpha=window==INF?-INF:std::max(-INF,previousScore-window);
         int beta=window==INF?INF:std::min(INF,previousScore+window);
         int score=0;
+        Move iterationBest=best;
         while(true) {
             score=negamax(p,currentDepth,alpha,beta,0,true);
             if(searchAborted.load(std::memory_order_relaxed)) break;
             TTEntry& rootEntry=transpositionTable[positionKey(p)&(TT_SIZE-1)];
-            if(rootEntry.key==positionKey(p)&&rootEntry.best.from>=0) best=rootEntry.best;
+            if(rootEntry.key==positionKey(p)&&rootEntry.best.from>=0) iterationBest=rootEntry.best;
             if(score<=alpha&&alpha>-INF) {
                 window=std::min(INF,window*2);
                 alpha=window==INF?-INF:std::max(-INF,previousScore-window);
@@ -958,6 +967,7 @@ Move findBestMove(Position p,int depth,std::int64_t timeLimitMs=-1,std::uint64_t
             break;
         }
         if(searchAborted.load(std::memory_order_relaxed)) break;
+        best=iterationBest;
         previousScore=score;
         lastSearchScore=score;
         completedSearchDepth=currentDepth;
