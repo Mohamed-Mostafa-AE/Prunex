@@ -4,9 +4,9 @@
 
 Prunex 0.8.0 has a **47-case CTest suite** covering move generation, position state, search, draw handling, static-exchange evaluation, UCI behaviour, and fixed-position benchmark smoke tests.
 
-## Current source validation — 9 November 2026
+## Historical source validation — 9 November 2026
 
-The current main commit is `89a60ba3665674121cd42d98840257eba346577c`. Its native engine sources are unchanged from `715639559b91d0b8b359a5d3e7a2619075c2f144`, which was freshly configured, built, and tested in an isolated Linux environment.
+The previously tested main commit was `89a60ba3665674121cd42d98840257eba346577c`. Its native engine sources are unchanged from `715639559b91d0b8b359a5d3e7a2619075c2f144`, which was freshly configured, built, and tested in an isolated Linux environment.
 
 | Configuration | Result |
 |---|---:|
@@ -15,9 +15,9 @@ The current main commit is `89a60ba3665674121cd42d98840257eba346577c`. Its nativ
 | GCC 11.5 AddressSanitizer + UndefinedBehaviorSanitizer | 47/47 passed |
 | Windows 2022 / Visual Studio 2022 x64 Release | 47/47 passed |
 
-The sanitizer run used leak detection and halt-on-error settings. The current-main Windows workflow also verified x64 executable headers, UCI startup, and a GUI smoke path covering e2-e4, engine reply, paired undo, search cancellation via New Game, board flip, and clean shutdown.
+The sanitizer run used leak detection and halt-on-error settings. The historical Windows workflow also verified x64 executable headers, UCI startup, and a GUI smoke path covering e2-e4, engine reply, paired undo, search cancellation via New Game, board flip, and clean shutdown.
 
-The following post-merge runs completed successfully on the current main commit:
+The following post-merge runs completed successfully on the historical main commit:
 
 | Workflow | Evidence |
 |---|---|
@@ -25,9 +25,13 @@ The following post-merge runs completed successfully on the current main commit:
 | Windows x64 build and desktop smoke test | [Run 42686689854](https://github.com/Mohamed-Mostafa-AE/Prunex/actions/runs/42686689854) |
 | CodeQL C/C++ and JavaScript/TypeScript | [Run 42686689576](https://github.com/Mohamed-Mostafa-AE/Prunex/actions/runs/42686689576) |
 
-The Windows x64 artifact is [available here](https://github.com/Mohamed-Mostafa-AE/Prunex/actions/runs/42686689854/artifacts/13703744988). Its build manifest identifies the current main commit and records executable SHA-256 hashes.
+The Windows x64 artifact is [available here](https://github.com/Mohamed-Mostafa-AE/Prunex/actions/runs/42686689854/artifacts/13703744988). Its build manifest identifies the historical main commit and records executable SHA-256 hashes.
 
 These results verify the listed builds and automated checks. Physical Windows 10/11 acceptance, hosted authentication/email validation, a populated-data backup/restore drill, legal review, and production deployment are separate release gates. The tests do not establish an Elo rating.
+
+## Targeted native rerun — 1 January 2027
+
+See the [fresh native verification in the repository README](../README.md#fresh-native-verification--1-january-2027). This rerun used GCC 14.2.0 at source revision `dd48ef864920e12641be6c0d05766b896323f7d7`, and passed the 17 perft expected-count checks, native search regression executable, UCI node-limit test and benchmark smoke test. It did not execute the entire CTest matrix.
 
 ## Historical release-candidate CI — 6 November 2026
 
