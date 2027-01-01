@@ -16,7 +16,9 @@
 
 Prunex is an original chess-engine project created and independently developed from scratch by **Mohamed Mostafa**. Its native engine is written in **C++20** and implements its own board representation, legal move generation, search, static evaluation, and Universal Chess Interface (UCI). The repository also includes a Windows desktop interface, a separately built WebAssembly target, regression tests, and a browser chess application.
 
-**Current native engine version: 0.8.0.**
+**Native engine version documented here: 0.8.0.**
+
+[Run Prunex Play](https://prunex-play.vercel.app/) · [Build locally](#building-the-native-engine) · [Search kernel](docs/search-kernel.md) · [Validation](#validation)
 
 ## Project components
 
@@ -138,13 +140,11 @@ The native benchmark reports search throughput for a fixed set of positions, inc
 
 The fixed benchmark contains five positions (starting position, Kiwipete, a rook endgame, a closed-center position, and an open position). It clears the transposition table and search-ordering state before each position, then reports the best move, node count, elapsed time, and aggregate nodes per second. The default depth is 5; supported depths are 1–10.
 
-Benchmark NPS is a repeatable search-throughput measurement, not a playing-strength rating.
-
 ## Validation
 
 The native CTest suite contains **47 regression cases** covering perft, move generation, position handling, search outcomes, draw rules, static-exchange evaluation, UCI behaviour, time controls, invalid inputs, and a fixed-position benchmark smoke test.
 
-The current main commit is `89a60ba3665674121cd42d98840257eba346577c`. The native engine source in this commit is unchanged from the source revision `715639559b91d0b8b359a5d3e7a2619075c2f144`, which was rebuilt and tested locally on 9 November 2026:
+The recorded validation baseline is `89a60ba3665674121cd42d98840257eba346577c`. The native engine source in that baseline was documented as unchanged from the source revision `715639559b91d0b8b359a5d3e7a2619075c2f144`, which was rebuilt and tested locally on 9 November 2026:
 
 | Configuration | Result |
 |---|---:|
@@ -153,7 +153,7 @@ The current main commit is `89a60ba3665674121cd42d98840257eba346577c`. The nativ
 | GCC 11.5 AddressSanitizer + UndefinedBehaviorSanitizer | 47/47 |
 | Windows 2022 / Visual Studio 2022 x64 Release | 47/47 |
 
-The post-merge GitHub Actions runs on the current main commit also passed:
+The following post-merge GitHub Actions runs passed for that recorded baseline:
 
 - [Website production build, dependency audit, browser smoke tests, and training-data checks](https://github.com/Mohamed-Mostafa-AE/Prunex/actions/runs/42686690073)
 - [Windows x64 build, full native regression suite, UCI startup, and desktop smoke test](https://github.com/Mohamed-Mostafa-AE/Prunex/actions/runs/42686689854)
@@ -161,7 +161,7 @@ The post-merge GitHub Actions runs on the current main commit also passed:
 
 The Windows x64 build artifact is available [here](https://github.com/Mohamed-Mostafa-AE/Prunex/actions/runs/42686689854/artifacts/13703744988). The manifest records main commit `89a60ba3665674121cd42d98840257eba346577c` and SHA-256 hashes for both executables.
 
-These automated checks do not replace physical Windows 10/11 client acceptance, a data-bearing backup/restore drill, or production service verification. They are not an independently measured playing-strength rating.
+These results apply to the revisions linked above; consult the workflow badges for subsequent changes. These automated checks do not replace physical Windows 10/11 client acceptance, a data-bearing backup/restore drill, or production service verification. They are not an independently measured playing-strength rating.
 
 For historical context, the 6 November 2026 release-candidate commit `4bb43dbacb7a8c567c4a0aa0451f4e8e6a561dd9` passed its then-current 46-case matrix. Those results apply to that earlier revision, not the current 47-case source.
 
