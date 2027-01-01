@@ -2,19 +2,28 @@
 
 <div align="center">
   <img src="website/public/prunex-mark.png" alt="Prunex mark" width="116" />
-  <h2>Independent Chess-Engine Engineering</h2>
-  <p><strong>Native C++20 engine · UCI · Windows desktop · Browser chess experience</strong></p>
+  <h2>Free Chess Practice &amp; Learning</h2>
+  <p><strong>Play · Review · Learn · Open-source C++20 engine</strong></p>
   <p>
     <a href="https://github.com/Mohamed-Mostafa-AE/Prunex/actions/workflows/native-ci.yml"><img src="https://github.com/Mohamed-Mostafa-AE/Prunex/actions/workflows/native-ci.yml/badge.svg" alt="Native CI" /></a>
     <a href="https://github.com/Mohamed-Mostafa-AE/Prunex/actions/workflows/windows-build.yml"><img src="https://github.com/Mohamed-Mostafa-AE/Prunex/actions/workflows/windows-build.yml/badge.svg" alt="Windows CI" /></a>
     <a href="https://github.com/Mohamed-Mostafa-AE/Prunex/actions/workflows/wasm-ci.yml"><img src="https://github.com/Mohamed-Mostafa-AE/Prunex/actions/workflows/wasm-ci.yml/badge.svg" alt="WebAssembly CI" /></a>
     <a href="https://github.com/Mohamed-Mostafa-AE/Prunex/actions/workflows/codeql.yml"><img src="https://github.com/Mohamed-Mostafa-AE/Prunex/actions/workflows/codeql.yml/badge.svg" alt="CodeQL" /></a>
   </p>
+  <p><a href="https://prunex-play.vercel.app/"><strong>Start practicing chess ↗</strong></a></p>
 </div>
 
 ---
 
-Prunex is an original chess-engine project created and independently developed from scratch by **Mohamed Mostafa**. Its native engine is written in **C++20** and implements its own board representation, legal move generation, search, static evaluation, and Universal Chess Interface (UCI). The repository also includes a Windows desktop interface, a separately built WebAssembly target, regression tests, and a browser chess application.
+Prunex is a free chess practice and learning platform built around playing games, reviewing decisions, and understanding alternative moves. Its native C++20 engine implements board representation, legal move generation, search, static evaluation, and the Universal Chess Interface (UCI). The same engine powers the browser experience through WebAssembly; the repository also includes a Windows desktop interface and regression tests.
+
+## Learn through play
+
+1. **Practice:** play a game against the engine in [Prunex Play](https://prunex-play.vercel.app/).
+2. **Review:** revisit moves, examine the evaluation and leading variations, and identify key turning points.
+3. **Reflect:** compare your choices with the engine's suggestions and try applying those insights in the next game.
+
+The educational focus is self-directed practice and game review, not a formal lesson curriculum or a claim of measured learning gains. The browser play and review features are intended to be free to use.
 
 **Current native engine version: 0.8.0.**
 
@@ -144,7 +153,7 @@ Benchmark NPS is a repeatable search-throughput measurement, not a playing-stren
 
 The native CTest suite contains **47 regression cases** covering perft, move generation, position handling, search outcomes, draw rules, static-exchange evaluation, UCI behaviour, time controls, invalid inputs, and a fixed-position benchmark smoke test.
 
-The current main commit is `89a60ba3665674121cd42d98840257eba346577c`. The native engine source in this commit is unchanged from the source revision `715639559b91d0b8b359a5d3e7a2619075c2f144`, which was rebuilt and tested locally on 9 November 2026:
+The previously tested main commit was `89a60ba3665674121cd42d98840257eba346577c`. The native engine source in that commit is unchanged from the source revision `715639559b91d0b8b359a5d3e7a2619075c2f144`, which was rebuilt and tested locally on 9 November 2026:
 
 | Configuration | Result |
 |---|---:|
@@ -153,7 +162,7 @@ The current main commit is `89a60ba3665674121cd42d98840257eba346577c`. The nativ
 | GCC 11.5 AddressSanitizer + UndefinedBehaviorSanitizer | 47/47 |
 | Windows 2022 / Visual Studio 2022 x64 Release | 47/47 |
 
-The post-merge GitHub Actions runs on the current main commit also passed:
+The post-merge GitHub Actions runs on that historical commit also passed:
 
 - [Website production build, dependency audit, browser smoke tests, and training-data checks](https://github.com/Mohamed-Mostafa-AE/Prunex/actions/runs/42686690073)
 - [Windows x64 build, full native regression suite, UCI startup, and desktop smoke test](https://github.com/Mohamed-Mostafa-AE/Prunex/actions/runs/42686689854)
@@ -166,6 +175,15 @@ These automated checks do not replace physical Windows 10/11 client acceptance, 
 For historical context, the 6 November 2026 release-candidate commit `4bb43dbacb7a8c567c4a0aa0451f4e8e6a561dd9` passed its then-current 46-case matrix. Those results apply to that earlier revision, not the current 47-case source.
 
 See [Testing](docs/testing.md) for the detailed methodology and historical run records.
+
+### Fresh native verification — 1 January 2027
+
+Source revision `dd48ef864920e12641be6c0d05766b896323f7d7`: compiled the console engine and search-test executable with GCC 14.2.0, C++20, -O2, and the default 18-bit transposition table. All 17 registered perft expected-count checks passed (including zero depth, starting position depth 4 = 197,281, and Kiwipete depth 3 = 97,862). The native search regression executable, UCI node-limit test, and fixed-position benchmark smoke test completed successfully. CMake was not installed, so this was a targeted rerun, not a fresh full 47-case CTest matrix or browser/Windows acceptance.
+
+## Research foundations
+
+- Knuth & Moore (1975), [An analysis of alpha-beta pruning](https://doi.org/10.1016/0004-3702%2875%2990019-3). Foundational analysis of game-tree pruning; Prunex adds its own search choices.
+- Charness, Tuffiash, Krampe, Reingold & Vasyukova (2005), [The role of deliberate practice in chess expertise](https://doi.org/10.1002/acp.1106). Supports the educational motivation for focused study; it is not an evaluation of Prunex or evidence of its learning outcomes.
 
 ## WebAssembly
 
