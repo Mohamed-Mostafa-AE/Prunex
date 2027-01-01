@@ -8,7 +8,8 @@ import {
   expectedPointLoss,
   classifyMove,
   evaluationCalibrationStatus,
-  reviewAccuracy
+  reviewAccuracy,
+  selectStudyMoments
 } from "./review-metrics.js";
 import "./style.css";
 
@@ -881,10 +882,13 @@ function renderReviewSummary(analysis,
   reviewSummary.append(playerCard("w", whiteAccuracy), playerCard("b", blackAccuracy));
 
   reviewKeyMoments.replaceChildren();
-  const moments = [...analysis]
-    .filter(item => ["BRILLIANT", "BLUNDER", "MISS", "MISSED_WIN", "MISTAKE", "INACCURACY"].includes(item.grade))
-    .sort((a, b) => (b.expectedPointLoss ?? -1) - (a.expectedPointLoss ?? -1))
-    .slice(0, 4);
+  const moments = selectStudyMoments(analysis, humanColor);
+  if (moments.length) {
+    const heading = document.createElement("p");
+    heading.className = "archive-note";
+    heading.textContent = "Study critical positions · open the position before the move and compare the engine's preferred continuation.";
+    reviewKeyMoments.append(heading);
+  }
   for (const moment of moments) {
     const button = document.createElement("button");
     button.type = "button";
@@ -896,8 +900,16 @@ function renderReviewSummary(analysis,
     score.textContent = Number.isFinite(moment.expectedPointLoss)
       ? (moment.expectedPointLoss * 100).toFixed(1) + " expected points lost"
       : "Not rated · incomplete search";
-    button.append(label, score);
-    button.addEventListener("click", () => goToPly(moment.ply));
+    if (moment.engineBestSan) {
+      const alternative = document.createElement("small");
+      alternative.textContent = "Engine preference: " + moment.engineBestSan + " · depth " + moment.depth;
+      alternative.style.gridColumn = "1 / -1";
+      button.append(label, score, alternative);
+    } else {
+      button.append(label, score);
+    }
+    button.title = "Open the position before this move";
+    button.addEventListener("click", () => goToPly(moment.ply - 1));
     reviewKeyMoments.append(button);
   }
 }
@@ -1044,6 +1056,18 @@ async function completeGameReview(results) {
     const engineBest = beforeSearchComplete ? beforeResult?.bestMove : null;
     const engineBestMatches = !!engineBest && engineBest !== "(none)" &&
       engineBest === moves[index].from + moves[index].to + (moves[index].promotion || "");
+    // Translate the engine's UCI move on its original pre-move position.
+    // Do not store a recommendation that is illegal or cannot be replayed.
+    let engineBestMove = null;
+    let engineBestSan = null;
+    if (typeof reviewAnalysisPositions[index] === "string" && typeof engineBest === "string" && /^[a-h][1-8][a-h][1-8][qrbn]?$/.test(engineBest)) {
+      try {
+        const position = new Chess(reviewAnalysisPositions[index]);
+        const candidate = position.move({ from: engineBest.slice(0, 2), to: engineBest.slice(2, 4),
+          promotion: engineBest.slice(4) || undefined });
+        if (candidate) { engineBestMove = engineBest; engineBestSan = candidate.san; }
+      } catch { /* No legal recommendation available for this position. */ }
+    }
 
     scored.push({
       ply: index + 1,
@@ -1058,6 +1082,8 @@ async function completeGameReview(results) {
       grade: classification.grade,
       reviewMetricVersion: 2,
       engineBestMatches,
+      engineBestMove,
+      engineBestSan,
       searchComplete: canScoreMove,
       depth: beforeSearchComplete ? beforeResult.depth : 0,
       nodes: beforeSearchComplete ? beforeResult.nodes || 0 : 0,
@@ -1220,7 +1246,7 @@ function goToPly(ply) {
   reviewPly = targetPly;
   const previous = targetPly ? sourceMoves[targetPly - 1] : null;
   lastMove = previous ? { from: previous.from, to: previous.to } : null;
-  const reviewBest = reviewAnalysisResults[targetPly - 1]?.bestMove;
+  const reviewBest = moveAnalysis.find(item => item.ply === targetPly + 1)?.engineBestMove;
   bestMoveHint = reviewBest && reviewBest !== "(none)"
     ? { from: reviewBest.slice(0, 2), to: reviewBest.slice(2, 4) } : null;
   selected = null;
